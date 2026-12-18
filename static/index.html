@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0F1117">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>总控台</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <!-- 登录遮罩：输入访问 token -->
+  <div id="login" class="login hidden">
+    <div class="login-card">
+      <div class="login-logo">◈</div>
+      <h1>家庭总控台</h1>
+      <p class="muted">WU 调度中转 · <phone> 移动端</p>
+      <input id="tokenInput" type="password" autocomplete="off" placeholder="输入访问令牌 (admin token)" aria-label="访问令牌">
+      <button id="loginBtn" class="btn primary">进入总控台</button>
+      <div id="loginErr" class="login-err"></div>
+    </div>
+  </div>
+
+  <div id="app" class="app hidden">
+    <header class="topbar">
+      <div class="brand"><span class="brand-dot"></span><h1>总控台</h1><span class="brand-sub">WU · 调度中转</span></div>
+      <div class="top-right">
+        <span id="onlineChip" class="chip">--</span>
+        <button id="refreshBtn" class="icon-btn" aria-label="刷新">⟳</button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section id="view-home" class="view active">
+        <div id="summaryChips" class="chips"></div>
+        <div id="alertBand" class="alert-band hidden"></div>
+        <div class="section-head"><h2>设备</h2><span class="muted" id="homeDeviceHint"></span></div>
+        <div id="deviceGrid" class="device-grid"></div>
+        <div class="section-head"><h2>既有控制台</h2></div>
+        <div id="consoleGrid" class="console-grid"></div>
+        <div class="section-head"><h2>快捷动作</h2></div>
+        <div id="quickActions" class="quick-actions"></div>
+      </section>
+
+      <section id="view-devices" class="view">
+        <div id="deviceList" class="device-list"></div>
+      </section>
+
+      <section id="view-monitor" class="view">
+        <div class="monitor-controls">
+          <div class="control-row"><span class="control-label">设备</span><div id="monDeviceChips" class="chips"></div></div>
+          <div class="control-row"><span class="control-label">指标</span><div id="monMetricChips" class="chips"></div></div>
+          <div class="control-row"><span class="control-label">时间</span><div id="monWindowChips" class="chips"></div></div>
+        </div>
+        <div class="chart-card">
+          <div id="chart" class="chart"></div>
+          <div id="chartEmpty" class="chart-empty hidden">暂无数据（采集后自动出现）</div>
+          <div id="chartLegend" class="chart-legend"></div>
+        </div>
+        <div id="chartStats" class="chart-stats"></div>
+      </section>
+
+      <section id="view-tasks" class="view">
+        <form id="taskForm" class="card task-form">
+          <h2>提交算力任务</h2>
+          <p class="muted small">WU 只做调度中转：任务按目标派给 Pi / <phone> / MSI / WU 执行，离线自动留队。</p>
+          <input id="taskTitle" placeholder="任务标题，例如：Pi 上跑一次 CPU 基准" maxlength="120" aria-label="任务标题">
+          <select id="taskTarget" aria-label="目标设备">
+            <option value="any">任意在线算力（优先 Pi）</option>
+            <option value="pi"><pi-node></option>
+            <option value="k40"><phone>（<site-b>）</option>
+            <option value="msi">MSI 台机</option>
+            <option value="wu">WU 主机</option>
+          </select>
+          <textarea id="taskScript" rows="4" placeholder="要执行的 shell 脚本，例如：uname -a; uptime" aria-label="脚本内容"></textarea>
+          <div class="form-row">
+            <label class="muted small" for="taskTimeout">超时(秒)</label>
+            <input id="taskTimeout" type="number" value="60" min="5" max="600" aria-label="超时秒数">
+            <button type="submit" class="btn primary">提交任务</button>
+          </div>
+          <div id="taskMsg" class="muted small"></div>
+        </form>
+        <div class="section-head"><h2>队列 / 历史</h2><button id="tasksRefresh" class="ghost-btn">刷新</button></div>
+        <div id="taskList" class="task-list"></div>
+        <div class="section-head"><h2>Worker 节点</h2></div>
+        <div id="workerList" class="worker-list"></div>
+      </section>
+
+      <section id="view-device" class="view"></section>
+    </main>
+
+    <nav class="tabbar">
+      <button class="tab active" data-tab="home"><span class="tab-ico">⌂</span><span>首页</span></button>
+      <button class="tab" data-tab="devices"><span class="tab-ico">▦</span><span>设备</span></button>
+      <button class="tab" data-tab="monitor"><span class="tab-ico">∿</span><span>监控</span></button>
+      <button class="tab" data-tab="tasks"><span class="tab-ico">⚡</span><span>任务</span></button>
+    </nav>
+  </div>
+
+  <!-- 底部操作确认 Sheet -->
+  <div id="sheet" class="sheet hidden">
+    <div class="sheet-backdrop"></div>
+    <div class="sheet-panel">
+      <div class="sheet-head"><h3 id="sheetTitle"></h3><button id="sheetClose" class="icon-btn" aria-label="关闭">✕</button></div>
+      <div id="sheetBody" class="sheet-body"></div>
+      <div class="sheet-foot">
+        <button id="sheetCancel" class="btn ghost">取消</button>
+        <button id="sheetConfirm" class="btn primary">确认</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/static/echarts.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
