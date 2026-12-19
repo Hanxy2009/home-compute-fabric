@@ -70,7 +70,7 @@ MSI_SSH = "desktop-direct"
 # SSH 别名/参数（与 ~/.ssh/config 一致；<phone> 用显式 key/port）
 PI_SSH = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6", "<pi-node>"]
 PHONE_SSH = [
-    "ssh", "-i", r"<home>\.ssh\id_ed25519_k40", "-p", "8022",
+    "ssh", "-i", r"<home>\.ssh\id_ed25519_phone", "-p", "8022",
     "-o", "BatchMode=yes", "-o", "ConnectTimeout=6",
     "-o", "StrictHostKeyChecking=accept-new", "u0_a252@<ts-ip>",
 ]
@@ -89,8 +89,8 @@ DEVICES = [
         "notes": "开关机必须走既有闸门（23:00-06:40 禁 WOL）；关机/开机均需二次确认并审计。",
     },
     {
-        "id": "k40", "name": "<phone>（<site-b>）", "subtitle": "异地在网 · Termux root", "kind": "mobile",
-        "icon": "k40", "capabilities": ["compute", "metrics", "ssh", "adb"],
+        "id": "phone", "name": "<phone>（<site-b>）", "subtitle": "异地在网 · Termux root", "kind": "mobile",
+        "icon": "phone", "capabilities": ["compute", "metrics", "ssh", "adb"],
         "notes": "红线：严禁 reboot/poweroff/fastboot。算力 worker 候选（异地 tailnet 在线）。",
     },
     {

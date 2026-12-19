@@ -64,7 +64,7 @@ def main():
     st, j = req("GET", "/api/v1/state", token=ADMIN)
     state = j if isinstance(j, dict) else {}
     devs = {d["id"]: d for d in state.get("devices", [])}
-    rec("A9", "admin state 返回 7 设备", st == 200 and set(devs.keys()) == {"wu", "msi", "k40", "pi", "onecloud", "bhouse", "pad8"}, sorted(devs.keys()))
+    rec("A9", "admin state 返回 7 设备", st == 200 and set(devs.keys()) == {"wu", "msi", "phone", "pi", "onecloud", "bhouse", "pad8"}, sorted(devs.keys()))
     cons = state.get("consoles") or []
     rec("A10", "既有控制台 4 项健康", len(cons) == 4 and all(c.get("ok") for c in cons), [(c.get("id"), c.get("ok")) for c in cons])
     cloud = state.get("cloud") or {}
@@ -90,7 +90,7 @@ def main():
 
     # ---------- C 只读动作 ----------
     for aid, key in [("wu.night_status", "current_cap"), ("wu.cpu_cap_status", "ac"), ("wu.perf_status", None),
-                     ("k40.refresh", None), ("pi.ping", None), ("pi.relay_status", None),
+                     ("phone.refresh", None), ("pi.ping", None), ("pi.relay_status", None),
                      ("onecloud.check", None), ("bhouse.probe", None)]:
         st, j = req("POST", "/api/v1/actions/" + aid, body={}, timeout=40)
         ok = st == 200 and isinstance(j, dict) and j.get("ok") is True
@@ -103,7 +103,7 @@ def main():
     # ---------- D 动作闸门 ----------
     st, j = req("POST", "/api/v1/actions/msi.wol", body={})
     rec("D1", "缺 confirm 被拒", isinstance(j, dict) and j.get("ok") is False and "确认" in str(j.get("message")), str(j)[:120])
-    st, j = req("POST", "/api/v1/actions/k40.reboot", body={"confirm": "k40.reboot"})
+    st, j = req("POST", "/api/v1/actions/phone.reboot", body={"confirm": "phone.reboot"})
     rec("D2", "<phone> reboot 不存在", isinstance(j, dict) and j.get("ok") is False and "未知动作" in str(j.get("message")), str(j)[:120])
     st, j = req("POST", "/api/v1/actions/wu.collect_now", body={}, headers={"Sec-Fetch-Site": "cross-site"})
     rec("D3", "Sec-Fetch-Site: cross-site → 403", st == 403, "%s %s" % (st, str(j)[:80]))
@@ -181,7 +181,7 @@ def main():
     st, j1 = req("POST", "/api/v1/jobs", body={"title": "幂等 A", "target": "pad8", "script": "echo a", "idempotency_key": key})
     st2, j2 = req("POST", "/api/v1/jobs", body={"title": "幂等 B", "target": "pad8", "script": "echo b", "idempotency_key": key})
     rec("F3", "idempotency_key 幂等（返回同一任务）", isinstance(j1, dict) and isinstance(j2, dict) and j2.get("duplicate") is True and j1.get("job", {}).get("id") == j2.get("job", {}).get("id"), {"j1": (j1 or {}).get("job", {}).get("id") if isinstance(j1, dict) else None, "dup": (j2 or {}).get("duplicate") if isinstance(j2, dict) else None})
-    st, j = req("POST", "/api/v1/jobs", body={"title": "bad", "target": "k40", "script": "reboot"})
+    st, j = req("POST", "/api/v1/jobs", body={"title": "bad", "target": "phone", "script": "reboot"})
     rec("F4", "任务脚本禁词被拒（400）", st == 400, "%s %s" % (st, str(j)[:120]))
     st, j = req("POST", "/api/v1/jobs", body={"title": "bad", "target": "nope", "script": "echo hi"})
     rec("F5", "非法 target 被拒（400）", st == 400, "%s %s" % (st, str(j)[:120]))
@@ -206,7 +206,7 @@ def main():
             url = "http://<lan-ip>:8097/dl?path=" + urllib.parse.quote("/devices/console/" + fname)
             with urllib.request.urlopen(url, timeout=8) as r:
                 body = json.loads(r.read().decode("utf-8", errors="replace"))
-            exp_ids = {"wu", "msi", "k40", "pi", "onecloud", "bhouse", "pad8"}
+            exp_ids = {"wu", "msi", "phone", "pi", "onecloud", "bhouse", "pad8"}
             rec("G2", "玩客云回读本次快照（含全部 7 设备，离线标 seen:false）", body.get("schema") == "zongkongtai.snapshot.v1" and set((body.get("devices") or {}).keys()) == exp_ids and isinstance(body.get("recent"), list) and any(v.get("seen") is False for v in (body.get("devices") or {}).values()), {"schema": body.get("schema"), "devices": list((body.get("devices") or {}).keys()), "seen_false": [k for k, v in (body.get("devices") or {}).items() if v.get("seen") is False], "recent": len(body.get("recent") or [])})
         except Exception as e:
             rec("G2", "玩客云回读本次快照", False, str(e)[:140])

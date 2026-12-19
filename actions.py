@@ -42,7 +42,7 @@ ACTIONS = [
     {"id": "wu.cloud_sync_now", "device": "wu", "label": "立即云同步", "kind": "read", "desc": "立刻把快照/历史推送到玩客云归档"},
     {"id": "msi.wol", "device": "msi", "label": "WOL 开机", "kind": "control", "desc": "经 wol_send.py 发魔术包（禁开窗口 23:00-06:40 会被拒绝）"},
     {"id": "msi.shutdown", "device": "msi", "label": "关机 MSI", "kind": "danger", "desc": "SSH 直接关机（需长按确认并审计；不可逆，先用 WOL 可开回）"},
-    {"id": "k40.refresh", "device": "k40", "label": "刷新云端心跳", "kind": "read", "desc": "从玩客云读取 <phone> 每 5 分钟上传的 status.json"},
+    {"id": "phone.refresh", "device": "phone", "label": "刷新云端心跳", "kind": "read", "desc": "从玩客云读取 <phone> 每 5 分钟上传的 status.json"},
     {"id": "pi.ping", "device": "pi", "label": "SSH 探测", "kind": "read", "desc": "SSH 只读探测 Pi 主机名/负载"},
     {"id": "pi.relay_status", "device": "pi", "label": "继电器服务", "kind": "read", "desc": "查看 power-relay 服务状态"},
     {"id": "pi.reboot", "device": "pi", "label": "重启 Pi", "kind": "danger", "desc": "重启树莓派（不可逆，长按确认）"},
@@ -104,7 +104,7 @@ def actions_for_device(device_id):
             item["disabled"] = True
             item["reason"] = pol["reason"]
         out.append(item)
-    if device_id == "k40":
+    if device_id == "phone":
         out.append({"id": "_policy", "label": "禁令", "kind": "note", "disabled": True,
                     "reason": "严禁 reboot/poweroff/fastboot（用户硬性规则）", "desc": ""})
     if device_id == "pad8":
@@ -247,8 +247,8 @@ def _dispatch(action_id, runtime, actor, reason, params=None):
         rc, out, err = _run(config.MSI_SSH_CMD + ["shutdown /s /f /t 5"], timeout=15)
         return {"ok": rc == 0, "message": ("已发送关机指令（5 秒后）" if rc == 0 else ("关机失败: " + (err or out)[-300:]))}
 
-    if action_id == "k40.refresh":
-        h = remote.k40_cloud_health()
+    if action_id == "phone.refresh":
+        h = remote.phone_cloud_health()
         if not h:
             return {"ok": False, "message": "玩客云上暂无 <phone> status.json"}
         return {"ok": True, "message": "<phone> 心跳 ts=%s 电量=%s%%" % (h.get("ts"), (h.get("battery") or {}).get("level")), "data": h}

@@ -19,7 +19,7 @@
 | 首页 | 概览芯片（在线数/均 CPU/均内存/云同步/WOL 窗口）→ 告警带 → 7 设备双列卡 → 既有控制台跳转卡 → 快捷动作（WOL/提交任务/云同步/立即采集） |
 | 设备 | 按设备列表 → 详情页：CPU/内存/温度/GPU/磁盘/电量大字块 + 进度条 + 扩展信息 + 控制按钮（危险动作红色边框 + 长按 1.2s 确认 + 审计） |
 | 监控 | ECharts 曲线（本地静态文件，无 CDN）：设备/指标/时间窗（1h/24h/7d）切换；最多叠加 3 指标；触摸 tooltip + 双指缩放；下方当前/均值/最低/最高统计 |
-| 任务 | 算力统一调度：提交 shell 任务（目标 any/pi/k40/msi/wu）→ 队列/历史/输出（queued/running 可点取消）→ Worker 节点列表 |
+| 任务 | 算力统一调度：提交 shell 任务（目标 any/pi/phone/msi/wu）→ 队列/历史/输出（queued/running 可点取消）→ Worker 节点列表 |
 | 既有控制台 | Qwen4 管理台（:10001） / 玩客云网关（:9091） / WU 门户（:80） / 混元桥（:10002）：跳转卡 + 后台健康探测 |
 | 云端汇总 | 每 60s 写本地缓冲；每 5 分钟上传 `snap-YYYYMMDD-HHMMSS.json`（含全部 7 设备：有采样写指标，离线/未接入写 `seen:false` + 近 30 条历史）到玩客云 `filehub:/devices/console/`；回读校验 |
 
@@ -54,9 +54,9 @@
 - 数据表 `jobs` + `workers`；SQLite 租约队列：领取 `POST /api/v1/worker/claim`（平台原子 claim）、心跳续租 60s、超时自动重派、失败重试、`idempotency_key` 幂等。
 - 两类 worker：
   1. **设备侧 node_agent（pull 模式，推荐）**：`node_agent.py`（纯 stdlib）部署在 Pi/<phone>/<pad>/玩客云/<site-b>；自己上报指标 + 领取并执行任务。Pi 已部署并在跑（`pi-agent`，实测领取并完成 UI 提交任务）。
-  2. **WU relay（兜底）**：无在线节点 worker 时，WU 用 SSH 把任务中转到目标设备（target=pi/k40/msi/wu），实测 Pi 端到端 queued→running→done。
+  2. **WU relay（兜底）**：无在线节点 worker 时，WU 用 SSH 把任务中转到目标设备（target=pi/phone/msi/wu），实测 Pi 端到端 queued→running→done。
 - 调度让位规则：某目标已有在线节点 worker 声明该能力（如 `pi`），relay 自动不抢，节点离线时 relay 兜底。
-- ZCode 会话一键派发：`python <home>\bin\zongkongtai\dispatch.py run --target pi --title "标题" --script-file job.sh`（提交+轮询+回传 stdout；`--target any|pi|k40|msi|wu`），细节见 skill `zongkongtai-console` §算力派发。
+- ZCode 会话一键派发：`python <home>\bin\zongkongtai\dispatch.py run --target pi --title "标题" --script-file job.sh`（提交+轮询+回传 stdout；`--target any|pi|phone|msi|wu`），细节见 skill `zongkongtai-console` §算力派发。
 - 夜间模式：WU 只做调度/中转与轻采集；重任务默认派 Pi/<phone>/<pad>，WU 本地只跑控制面。
 
 ## 5. 目录

@@ -9,7 +9,7 @@
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } });
   }
 
-  const ICONS = { wu: '🖥', msi: '🎮', k40: '📱', pi: '🍓', onecloud: '☁️', bhouse: '🏠', pad8: '📟' };
+  const ICONS = { wu: '🖥', msi: '🎮', phone: '📱', pi: '🍓', onecloud: '☁️', bhouse: '🏠', pad8: '📟' };
   const METRICS = [
     { key: 'cpu', label: 'CPU', unit: '%', color: '#3B82F6' },
     { key: 'mem_pct', label: '内存', unit: '%', color: '#10B981' },

@@ -162,7 +162,7 @@ def collect_pi():
 
 
 # ------------------------------------------------------------------ <phone>
-_K40_CMD = (
+_Phone_CMD = (
     "head -1 /proc/stat; "
     "grep -E '^(MemTotal|MemAvailable):' /proc/meminfo; "
     "echo LOAD $(cat /proc/loadavg); "
@@ -174,8 +174,8 @@ _K40_CMD = (
 )
 
 
-def collect_k40():
-    rc, out, err = _run(config.PHONE_SSH + [_K40_CMD], timeout=18)
+def collect_phone():
+    rc, out, err = _run(config.PHONE_SSH + [_Phone_CMD], timeout=18)
     if rc != 0:
         return None
     vals = {"tz": []}
@@ -204,7 +204,7 @@ def collect_k40():
             vals["uptime_s"] = float(l.split(" ", 1)[1].strip() or 0)
     if "mem_total_kb" not in vals:
         return None
-    cpu = _cpu_from_stat("k40", stat_line) if stat_line else None
+    cpu = _cpu_from_stat("phone", stat_line) if stat_line else None
     mem_total = vals["mem_total_kb"] // 1024
     mem_avail = vals.get("mem_avail_kb", vals["mem_total_kb"]) // 1024
     # 温度：优先 thermal_zone 中合理值（>1000 为毫摄氏度），否则电池温度（0.1℃）
@@ -281,8 +281,8 @@ def collect_onecloud():
     }
 
 
-def k40_cloud_health():
-    st, body = _http_get(config.ONECLOUD_BASE + "/dl?path=/devices/k40/status.json", timeout=5)
+def phone_cloud_health():
+    st, body = _http_get(config.ONECLOUD_BASE + "/dl?path=/devices/phone/status.json", timeout=5)
     if st != 200 or not body.strip().startswith("{"):
         return None
     try:

@@ -140,7 +140,7 @@ def require(scope):
 class Runtime:
     def __init__(self):
         self.stop = threading.Event()
-        self.k40_lock = threading.Lock()
+        self.phone_lock = threading.Lock()
 
     # ---- collectors
     def collect_wu_now(self):
@@ -193,8 +193,8 @@ class Runtime:
         else:
             db.kv_set("pi_state", {"ts": db.kv_get("pi_state", {}).get("ts", 0), "last_try": int(time.time()), "ok": False})
 
-    def k40_loop(self):
-        h = remote.k40_cloud_health()
+    def phone_loop(self):
+        h = remote.phone_cloud_health()
         if h:
             src_ts = None
             try:
@@ -202,18 +202,18 @@ class Runtime:
                 src_ts = int(datetime.datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc).timestamp())
             except Exception:
                 pass
-            db.kv_set("k40_cloud", {"data": h, "fetched": int(time.time()), "src_ts": src_ts})
-        d = remote.collect_k40()
+            db.kv_set("phone_cloud", {"data": h, "fetched": int(time.time()), "src_ts": src_ts})
+        d = remote.collect_phone()
         if d:
             if h:
                 d["extra"].update({
                     "source": "ssh+cloud", "battery_pct": (h.get("battery") or {}).get("level"),
                     "services": h.get("services"), "wifi": h.get("wifi"), "cloud_ts": h.get("ts"),
                 })
-            db.insert_sample("k40", int(time.time()), d)
+            db.insert_sample("phone", int(time.time()), d)
         elif h:
             # SSH 抖动时用云端心跳保活，指标留空
-            db.insert_sample("k40", int(time.time()), {
+            db.insert_sample("phone", int(time.time()), {
                 "cpu": None, "mem_used_mb": None, "mem_total_mb": None, "temp": (h.get("battery") or {}).get("temp_c"),
                 "gpu": None, "gpu_temp": None,
                 "extra": {"source": "onecloud_heartbeat", "battery_pct": (h.get("battery") or {}).get("level"),
@@ -275,7 +275,7 @@ class Runtime:
         cloud_sync.sync_once(force=False)
 
     # ---- relay scheduler worker（WU 做调度+中转，把任务执行到目标设备）
-    RELAY_CAPS = ["pi", "k40", "wu", "any"]
+    RELAY_CAPS = ["pi", "phone", "wu", "any"]
 
     def relay_loop(self):
         run = threading.current_thread()
@@ -335,7 +335,7 @@ class Runtime:
                 b64 = base64.b64encode(script.encode("utf-8")).decode("ascii")
                 cmd = config.PI_SSH + ["echo %s | base64 -d | sh" % b64]
                 rc, out, err = self._sub(cmd, timeout_s)
-            elif target == "k40":
+            elif target == "phone":
                 b64 = base64.b64encode(script.encode("utf-8")).decode("ascii")
                 cmd = config.PHONE_SSH + ["echo %s | base64 -d | sh" % b64]
                 rc, out, err = self._sub(cmd, timeout_s)
@@ -372,7 +372,7 @@ class Runtime:
             ("wu", self.wu_loop, config.SAMPLE_INTERVAL_S),
             ("msi", self.msi_loop, config.REMOTE_INTERVAL_S),
             ("pi", self.pi_loop, config.REMOTE_INTERVAL_S),
-            ("k40", self.k40_loop, 45),
+            ("phone", self.phone_loop, 45),
             ("onecloud", self.onecloud_loop, 60),
             ("cloud", self.cloud_loop, config.CLOUD_SYNC_INTERVAL_S),
             ("relay", self.relay_loop, 2),
@@ -397,7 +397,7 @@ def build_state():
     now = int(time.time())
     latest = db.latest_samples()
     ts_peers = (db.kv_get("tailscale", {}) or {}).get("peers", {})
-    k40_cloud = db.kv_get("k40_cloud", {}) or {}
+    phone_cloud = db.kv_get("phone_cloud", {}) or {}
     cloud = db.kv_get("cloud_sync", {}) or {}
     consoles = (db.kv_get("consoles_health", {}) or {}).get("list") or []
     devices = []
@@ -412,12 +412,12 @@ def build_state():
             online = age < 120
         elif did in ("msi", "pi", "onecloud", "pad8"):
             online = age < (180 if did == "onecloud" else 150)
-        elif did == "k40":
-            fresh_cloud = bool(k40_cloud.get("fetched")) and (now - k40_cloud["fetched"] < 600) and (now - (k40_cloud.get("src_ts") or 0) < 900)
+        elif did == "phone":
+            fresh_cloud = bool(phone_cloud.get("fetched")) and (now - phone_cloud["fetched"] < 600) and (now - (phone_cloud.get("src_ts") or 0) < 900)
             online = (age < 150) or fresh_cloud
             if fresh_cloud:
                 extra = dict(extra)
-                extra.setdefault("cloud_heartbeat_ts", (k40_cloud.get("data") or {}).get("ts"))
+                extra.setdefault("cloud_heartbeat_ts", (phone_cloud.get("data") or {}).get("ts"))
         elif did == "bhouse":
             online = bool(ts_peers.get("韩雪松的电脑"))
             if online and not extra:
@@ -452,8 +452,8 @@ def build_state():
             "metrics": m, "capabilities": meta["capabilities"], "notes": meta["notes"],
             "actions": actions.actions_for_device(did),
         }
-        if did == "k40" and k40_cloud:
-            dev["cloud"] = k40_cloud.get("data")
+        if did == "phone" and phone_cloud:
+            dev["cloud"] = phone_cloud.get("data")
         devices.append(dev)
     cpu_vals = [d["metrics"]["cpu"] for d in devices if d["online"] and d["metrics"] and d["metrics"]["cpu"] is not None]
     mem_vals = [d["metrics"]["mem_pct"] for d in devices if d["online"] and d["metrics"] and d["metrics"]["mem_pct"] is not None]
@@ -601,7 +601,7 @@ async def api_job_submit(request: Request, user=Depends(require("job:submit"))):
         raise HTTPException(400, "title and script required")
     if len(script) > 20000:
         raise HTTPException(400, "script too long")
-    if target not in ("any", "pi", "k40", "msi", "wu", "pad8"):
+    if target not in ("any", "pi", "phone", "msi", "wu", "pad8"):
         raise HTTPException(400, "bad target")
     if actions.JOB_FORBIDDEN.search(script):
         raise HTTPException(400, "script contains forbidden command (reboot/poweroff/fastboot/shutdown/wol_send)")

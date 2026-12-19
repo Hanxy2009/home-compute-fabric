@@ -33,9 +33,9 @@ ssh <pi-node> "cd ~/zongkongtai && nohup python3 node_agent.py \
 ## 3. <phone>（<site-b>，ares）— 已可 SSH + 云端心跳，待部署 agent
 现状：tailnet `<ts-ip>`（ICMP 不通但 SSH 8022/ADB 5555 通；偶发抖动）；已在跑 5 分钟心跳 `status.json` 到玩客云；root（Magisk）。
 步骤：
-1. 把 `node_agent.py` 推到 Termux：`scp -P 8022 -i ~/.ssh/id_ed25519_k40 node_agent.py u0_a252@<ts-ip>:~/node_agent.py`
+1. 把 `node_agent.py` 推到 Termux：`scp -P 8022 -i ~/.ssh/id_ed25519_phone node_agent.py u0_a252@<ts-ip>:~/node_agent.py`
 2. Termux 有 python 则直接跑；没有可 `pkg install python`（Termux 源）或用 `proot-distro`。
-   `nohup python3 node_agent.py --hub https://wu-<pi-node>.<tailnet>.ts.net:10003 --token <worker-token> --device k40 --caps k40,linux,compute --interval 30 > agent.log 2>&1 &`
+   `nohup python3 node_agent.py --hub https://wu-<pi-node>.<tailnet>.ts.net:10003 --token <worker-token> --device phone --caps phone,linux,compute --interval 30 > agent.log 2>&1 &`
 3. 红线：agent 不会执行 reboot/poweroff/fastboot；不要给 <phone> 派这类命令。
 4. <phone> 内存偏紧（load 高但 CPU 空闲，7.2/7.7G+swap），只派轻量任务（单线程/低内存）。
 

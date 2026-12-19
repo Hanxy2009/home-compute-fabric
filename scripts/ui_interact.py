@@ -69,18 +69,18 @@ with sync_playwright() as p:
 
     # <phone> 详情：无 reboot 按钮
     page.click('.tab[data-tab="devices"]')
-    page.wait_for_selector('#deviceList .device-row[data-device="k40"]')
-    page.click('#deviceList .device-row[data-device="k40"]')
+    page.wait_for_selector('#deviceList .device-row[data-device="phone"]')
+    page.click('#deviceList .device-row[data-device="phone"]')
     page.wait_for_selector("#view-device .tile-grid")
     time.sleep(0.4)
-    page.screenshot(path=str(OUT / "09-device-k40.png"), full_page=True)
-    k40_text = page.inner_text("#view-device")
+    page.screenshot(path=str(OUT / "09-device-phone.png"), full_page=True)
+    phone_text = page.inner_text("#view-device")
     btns = [b.inner_text() for b in page.locator("#view-device .action-btn").all()]
-    check("<phone> 页面标注禁止重启禁令", "严禁 reboot/poweroff/fastboot" in k40_text, k40_text[:120].replace("\n", " "))
+    check("<phone> 页面标注禁止重启禁令", "严禁 reboot/poweroff/fastboot" in phone_text, phone_text[:120].replace("\n", " "))
     check("<phone> 无任何重启/关机按钮", not any(("重启" in b or "关机" in b or "reboot" in b.lower()) for b in btns), str(btns))
     # <phone> 刷新心跳（只读动作）
-    if page.locator('#view-device [data-action="k40.refresh"]').count():
-        page.click('#view-device [data-action="k40.refresh"]')
+    if page.locator('#view-device [data-action="phone.refresh"]').count():
+        page.click('#view-device [data-action="phone.refresh"]')
         page.wait_for_function("document.getElementById('toast').textContent.length > 0", timeout=10000)
         t = page.inner_text("#toast")
         check("<phone> 刷新云端心跳动作返回", "<phone>" in t, t)

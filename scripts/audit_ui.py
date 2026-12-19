@@ -71,7 +71,7 @@ def main():
 
         # 7 设备详情逐一遍历（从首页卡片进入，返回回首页）
         homes = []
-        for did in ["wu", "msi", "k40", "pi", "onecloud", "bhouse", "pad8"]:
+        for did in ["wu", "msi", "phone", "pi", "onecloud", "bhouse", "pad8"]:
             try:
                 pg.evaluate("(id) => { const el=document.querySelector('#deviceGrid .device-card[data-device=\"'+id+'\"]'); if(el) el.click(); }", did)
                 pg.wait_for_selector("#view-device .detail-title", timeout=8000)
@@ -85,7 +85,7 @@ def main():
                 if did == "msi":
                     txt = pg.inner_text("#view-device")
                     extra_ok = ("WOL 开机" in txt and "关机 MSI" in txt and pg.locator("#view-device .action-btn.danger").count() >= 1)
-                if did == "k40":
+                if did == "phone":
                     txt = pg.inner_text("#view-device")
                     btns = [b.inner_text() for b in pg.locator("#view-device .action-btn").all()]
                     extra_ok = ("严禁 reboot/poweroff/fastboot" in txt) and not any(("重启" in b or "关机" in b or "reboot" in b.lower()) for b in btns)
@@ -111,7 +111,7 @@ def main():
         pg.wait_for_selector("#chart canvas", timeout=15000)
         time.sleep(0.8)
         mon_results = []
-        for did in ["wu", "msi", "k40", "pi", "onecloud", "bhouse", "pad8"]:
+        for did in ["wu", "msi", "phone", "pi", "onecloud", "bhouse", "pad8"]:
             try:
                 pg.click('#monDeviceChips [data-mon-dev="%s"]' % did)
                 time.sleep(0.9)

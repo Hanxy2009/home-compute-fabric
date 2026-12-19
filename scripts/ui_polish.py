@@ -80,7 +80,7 @@ with sync_playwright() as p:
     pg.evaluate("() => window.scrollTo(0, 400)")
     time.sleep(0.25)
     sy_saved = pg.evaluate("() => window.scrollY")
-    pg.evaluate("() => document.querySelector('#deviceList .device-row[data-device=\"k40\"]').click()")
+    pg.evaluate("() => document.querySelector('#deviceList .device-row[data-device=\"phone\"]').click()")
     pg.wait_for_selector("#view-device .tile-grid")
     time.sleep(0.3)
     pg.go_back()

@@ -25,7 +25,7 @@ Base URL（tailnet，手机/其他设备）：`https://wu-<pi-node>.<tailnet>.ts
 `devices[].actions[]` 含 `id/label/kind(read|control|danger|note)/disabled/reason/desc`。
 `policy.wol` 来自 `power_policy.py` 唯一真源（`allowed/reason/window`）。
 
-### GET /api/v1/metrics?device=<wu|msi|k40|pi|onecloud|bhouse|pad8>&window=1h|24h|7d|30m
+### GET /api/v1/metrics?device=<wu|msi|phone|pi|onecloud|bhouse|pad8>&window=1h|24h|7d|30m
 返回 `{device,window,bucket_s,now,ts:[...],series:{cpu,mem_pct,mem_used,temp,gpu,gpu_temp}}`。
 1h 原始点；24h 按 60s 聚合；7d 按 600s 聚合。
 
@@ -58,7 +58,7 @@ Base URL（tailnet，手机/其他设备）：`https://wu-<pi-node>.<tailnet>.ts
 | wu.cloud_sync_now | wu | read | 立即上传快照到玩客云并回读校验 |
 | msi.wol | msi | control | 调 `wol_send.py 2C:F0:5D:83:26:1E <lan-ip>`；23:00-06:40 窗口内 exit 2 → ok=false（本模块零魔术包代码） |
 | msi.shutdown | msi | danger | `ssh desktop-direct "shutdown /s /f /t 5"` |
-| k40.refresh | k40 | read | 读玩客云 `/devices/k40/status.json` |
+| phone.refresh | phone | read | 读玩客云 `/devices/phone/status.json` |
 | pi.ping | pi | read | `ssh <pi-node> hostname; uptime` |
 | pi.relay_status | pi | read | `systemctl is-active power-relay` + :8337 |
 | pi.reboot | pi | danger | `ssh <pi-node>` 重启（sudo -n rebound 或 reboot） |
@@ -73,8 +73,8 @@ Base URL（tailnet，手机/其他设备）：`https://wu-<pi-node>.<tailnet>.ts
 ```json
 {"title":"Pi 压测","target":"pi","script":"uname -a; uptime; echo ok","timeout_s":60,"idempotency_key":"optional-key"}
 ```
-- `target`: `any`（任意在线算力，优先 Pi）/ `pi` / `k40` / `msi` / `wu`（pad8 预留给节点代理）
-- `script`: shell 脚本（msi/wu 目标由 relay 走 PowerShell；pi/k40/节点代理走 sh）
+- `target`: `any`（任意在线算力，优先 Pi）/ `pi` / `phone` / `msi` / `wu`（pad8 预留给节点代理）
+- `script`: shell 脚本（msi/wu 目标由 relay 走 PowerShell；pi/phone/节点代理走 sh）
 - 返回 `{job:{id,status:"queued",...}}`；同 `idempotency_key` 重复提交返回原任务（`duplicate:true`）
 
 ### 取消：POST /api/v1/jobs/{id}/cancel

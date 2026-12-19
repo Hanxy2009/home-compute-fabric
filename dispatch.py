@@ -157,7 +157,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     def add_common(p):
-        p.add_argument("--target", default="any", choices=["any", "pi", "k40", "msi", "wu"], help="目标设备（any 优先 Pi）")
+        p.add_argument("--target", default="any", choices=["any", "pi", "phone", "msi", "wu"], help="目标设备（any 优先 Pi）")
         p.add_argument("--title", required=True, help="任务标题")
         p.add_argument("--script-file", help="脚本文件路径（UTF-8）")
         p.add_argument("--script", help="内联脚本（与 --script-file 二选一）")
